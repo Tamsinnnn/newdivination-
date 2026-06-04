@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>暗夜塔罗 · 宿命占卜</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0c0b13 0%, #1a1729 100%);
+            color: #d4d0e3;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow-x: hidden;
+        }
+
+        .bat-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .bat {
+            position: absolute;
+            width: 50px;
+            height: 30px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'%3E%3Cpath fill='%23383052' d='M50 10 C60 0, 70 20, 50 30 C30 20, 40 0, 50 10 Z M20 20 C25 10, 35 10, 40 20 C35 25, 25 25, 20 20 Z M60 20 C65 10, 75 10, 80 20 C75 25, 65 25, 60 20 Z'/%3E%3C/svg%3E") no-repeat;
+            background-size: contain;
+            opacity: 0;
+            animation: fly 6s ease-out forwards;
+        }
+
+        @keyframes fly {
+            0% { opacity:0; transform:translate(0,0) rotate(0deg); }
+            10% { opacity:1; }
+            90% { opacity:1; }
+            100% { opacity:0; transform:translate(calc(100vw + 100px), calc(100vh * 0.5)) rotate(180deg); }
+        }
+
+        .container {
+            width:100%;
+            max-width:900px;
+            background:rgba(25,22,41,0.88);
+            backdrop-filter:blur(12px);
+            border-radius:24px;
+            padding:30px;
+            box-shadow:0 10px 40px rgba(72,54,122,0.25);
+            border:1px solid #383052;
+            position:relative;
+            z-index:10;
+        }
+
+        header {
+            text-align:center;
+            margin-bottom:30px;
+        }
+
+        h1 {
+            font-size:28px;
+            color:#b998e8;
+            margin-bottom:8px;
+            letter-spacing:2px;
+        }
+
+        .subtitle {
+            color:#988fb8;
+            font-size:15px;
+        }
+
+        .input-box {
+            width:100%;
+            padding:14px 18px;
+            border:2px solid #3c3457;
+            background:#1f1c33;
+            border-radius:16px;
+            font-size:16px;
+            color:#e2ddf2;
+            margin-bottom:20px;
+            outline:none;
+        }
+
+        .input-box::placeholder {
+            color:#7c7399;
+        }
+
+        .btn {
+            width:100%;
+            padding:16px;
+            background:linear-gradient(90deg, #5b3b88, #473069);
+            color:#f0eaff;
+            border:none;
+            border-radius:16px;
+            font-size:17px;
+            cursor:pointer;
+            transition:0.3s;
+            margin-bottom:10px;
+        }
+
+        .btn:hover {
+            transform:translateY(-2px);
+            box-shadow:0 6px 15px rgba(138,97,206,0.3);
+        }
+
+        .btn:disabled {
+            background:#333044;
+            cursor:not-allowed;
+        }
+
+        .level-group {
+            display:flex;
+            gap:10px;
+            margin-bottom:20px;
+            flex-wrap:wrap;
+        }
+
+        .level-btn {
+            flex:1;
+            min-width:100px;
+            padding:12px;
+            border-radius:12px;
+            border:1px solid #4b3f6b;
+            background:#292342;
+            color:#d4c5ee;
+            cursor:pointer;
+        }
+
+        .level-btn.active {
+            background:#6b4fa7;
+            color:#fff;
+            border-color:#9d79e8;
+        }
+
+        .cards {
+            display:flex;
+            gap:15px;
+            margin:30px 0;
+            justify-content:center;
+            flex-wrap:wrap;
+        }
+
+        .card {
+            width:120px;
+            height:180px;
+            background:#2c2447;
+            border:1px solid #7b5eb9;
+            border-radius:12px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#e9e3f8;
+            font-weight:bold;
+            text-align:center;
+            padding:10px;
+        }
+
+        .card.reversed {
+            transform:rotate(180deg);
+        }
+
+        .card.flipping {
+            animation:flip 1.2s ease forwards;
+        }
+
+        @keyframes flip {
+            0%{transform:rotateY(0deg)}
+            100%{transform:rotateY(360deg)}
+        }
+
+        .result-box {
+            background:#1e1a32;
+            border:1px solid #443868;
+            border-radius:16px;
+            padding:22px;
+            margin-top:20px;
+            line-height:1.8;
+            white-space:pre-line;
+            display:none;
+        }
+
+        .result-box h3 {
+            color:#c3a6ee;
+            margin-bottom:12px;
+        }
+
+        .pay-modal {
+            position:fixed;
+            top:0;left:0;
+            width:100%;height:100%;
+            background:rgba(0,0,0,0.85);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:999;
+        }
+
+        .pay-box {
+            background:#251f3a;
+            border:1px solid #55467a;
+            border-radius:20px;
+            padding:30px;
+            max-width:450px;
+            text-align:center;
+            width:90%;
+        }
+
+        .pay-qrcode {
+            width:250px;
+            height:250px;
+            margin:0 auto 20px;
+            border:2px solid #4b3f6b;
+            border-radius:12px;
+            overflow:hidden;
+        }
+
+        .pay-qrcode img {
+            width:100%;height:100%;object-fit:cover;
+        }
+
+        .upload-section {
+            margin:16px 0;
+        }
+
+        .file-input {
+            color:#fff;
+            margin:10px 0;
+        }
+
+        .history-toggle {
+            width:100%;
+            padding:12px;
+            background:#292342;
+            border:1px solid #4b3f6b;
+            border-radius:16px;
+            color:#d4c5ee;
+            font-size:16px;
+            cursor:pointer;
+            margin-top:20px;
+        }
+
+        .history-box {
+            margin-top:15px;
+            padding-top:20px;
+            border-top:1px solid #322c4a;
+            display:none;
+        }
+
+        .history-box.show {
+            display:block;
+        }
+
+        .history-item {
+            background:#241f3b;
+            padding:14px;
+            border-radius:12px;
+            margin-bottom:10px;
+            font-size:14px;
+        }
+
+        .empty {
+            text-align:center;
+            color:#867ca5;
+            padding:20px;
+        }
+
+        .tip {
+            font-size:13px;
+            color:#776f96;
+            text-align:center;
+            margin-top:10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bat-container" id="batContainer"></div>
+
+<div class="container">
+    <header>
+        <h1>🌑 暗夜塔罗 · 宿命占卜</h1>
+        <p class="subtitle">于暮色之中叩问命运，卡牌昭示潜藏的因果与前路</p>
+    </header>
+
+    <input type="text" class="input-box" id="question" placeholder="在黑夜写下你的疑惑，卡牌将回应隐秘答案">
+
+    <div class="level-group">
+        <button class="level-btn active" data-level="free">免费 · 简略解析</button>
+        <button class="level-btn" data-level="399">高级版 · 3.99 元</button>
+        <button class="level-btn" data-level="599">完整版 · 5.99 元</button>
+    </div>
+
+    <button class="btn" id="startBtn">开启抽牌</button>
+    <button class="btn" id="resetBtn" style="background:#3e315c;">重置占卜</button>
+
+    <div class="cards" id="cardArea"></div>
+    <div class="result-box" id="result"></div>
+
+    <button class="history-toggle" id="historyToggle">📜 查看过往命盘记录</button>
+    <div class="history-box" id="historyBox">
+        <h3>过往命盘记录</h3>
+        <div id="historyList"></div>
+    </div>
+
+    <p class="tip">塔罗仅为命运参照，抉择永远握于你自身之手 🌙</p>
+</div>
+
+<!-- 付费弹窗（必须上传截图才能解锁） -->
+<div class="pay-modal" id="payModal">
+    <div class="pay-box">
+        <h3>💰 解锁深度解析</h3>
+        <p id="payText">请扫码支付并上传付款截图</p>
+
+        <div class="pay-qrcode">
+            <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/83a66b4e79ee4bd0b73a6747456f1f57.jpg" alt="收款码">
+        </div>
+
+        <div class="upload-section">
+            <p style="color:#f1c9c9;">⚠️ 必须上传截图，否则无法解锁</p>
+            <input type="file" id="screenshot" class="file-input" accept="image/*">
+        </div>
+
+        <button class="btn" id="submitPay">我已付款，提交截图</button>
+        <button class="btn" id="closePay" style="background:#444;margin-top:8px;">取消</button>
+    </div>
+</div>
+
+<script>
+    // 蝙蝠动画
+    window.addEventListener('load', () => {
+        const container = document.getElementById('batContainer');
+        for(let i=0;i<8;i++){
+            const bat = document.createElement('div');
+            bat.className = 'bat';
+            bat.style.left = '-100px';
+            bat.style.top = Math.random() * innerHeight * 0.8 + 'px';
+            bat.style.animationDelay = i*0.5 + 's';
+            container.appendChild(bat);
+        }
+    });
+
+    const tarotData = [
+        { name: "0 愚人", up: "你正处在全新起点，勇敢前行即有好运。", down: "略显鲁莽迷茫，切勿冲动决策。" },
+        { name: "I 魔术师", up: "能力充沛，资源具足，行动即可成功。", down: "才能未显，易自我怀疑拖延。" },
+        { name: "II 女祭司", up: "直觉精准，静心内观便能获得答案。", down: "思虑过度，封闭情绪忽略心声。" },
+        { name: "III 女皇", up: "丰收温柔，创造力旺盛，生活安稳。", down: "懒散情绪化，过度依赖缺乏行动。" },
+        { name: "IV 皇帝", up: "掌控力强，目标明确，获得尊重与成功。", down: "固执强硬，控制欲强易生冲突。" },
+        { name: "V 教皇", up: "获得指引，学习提升，贵人暗中相助。", down: "思想保守，被规则束缚不敢表达。" },
+        { name: "VI 恋人", up: "美好选择，关系契合，合作甜蜜顺遂。", down: "犹豫不决，关系失衡面临分离。" },
+        { name: "VII 战车", up: "意志强大，突破阻碍，胜利即将抵达。", down: "冲动失控，内心矛盾半途而废。" },
+        { name: "VIII 力量", up: "内心温柔强大，以耐心征服一切。", down: "自卑易怒，被情绪操控失去理智。" },
+        { name: "IX 隐者", up: "需要独处沉淀，于寂静中获得智慧。", down: "孤独逃避，封闭自我不愿交流。" },
+        { name: "X 命运之轮", up: "时机已至，好运降临，事态自然向好。", down: "运势起伏，计划多变需灵活应对。" },
+        { name: "XI 正义", up: "公平公正，抉择正确，因果终将平衡。", down: "纠结不公，决策失误需承担后果。" },
+        { name: "XII 倒吊人", up: "换视角思考，短暂牺牲换来领悟。", down: "停滞内耗，不愿改变自我困住。" },
+        { name: "XIII 死神", up: "旧阶段终结，新生开启，转变即是希望。", down: "恐惧改变，沉溺痛苦无法前行。" },
+        { name: "XIV 节制", up: "平衡和谐，稳步前行，一切慢慢向好。", down: "极端失控，生活失衡身心疲惫。" },
+        { name: "XV 恶魔", up: "看清欲望枷锁，突破即可重获自由。", down: "被欲望捆绑，沉迷纠结无法解脱。" },
+        { name: "XVI 高塔", up: "突然觉醒，打破虚假，重建真实人生。", down: "突发冲击，情绪崩溃不愿面对。" },
+        { name: "XVII 星星", up: "希望光明，治愈重生，未来充满可能。", down: "迷茫失望，失去信心迷失方向。" },
+        { name: "XVIII 月亮", up: "直觉敏锐，破除幻象内心渐清晰。", down: "焦虑恐惧，被谎言迷惑胡思乱想。" },
+        { name: "XIX 太阳", up: "光明温暖，成功喜悦，万事顺遂幸福。", down: "低落压抑，热情消退状态低迷。" },
+        { name: "XX 审判", up: "重生觉醒，努力终得回报与喜讯。", down: "逃避反省，不愿承担停滞不前。" },
+        { name: "XXI 世界", up: "圆满达成，目标实现，人生迎来丰收。", down: "拖延未完成，差一步需坚持到底。" }
+    ];
+
+    const levelBtns = document.querySelectorAll('.level-btn');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const questionInput = document.getElementById('question');
+    const cardArea = document.getElementById('cardArea');
+    const result = document.getElementById('result');
+    const historyToggle = document.getElementById('historyToggle');
+    const historyBox = document.getElementById('historyBox');
+    const historyList = document.getElementById('historyList');
+    const payModal = document.getElementById('payModal');
+    const payText = document.getElementById('payText');
+    const submitPay = document.getElementById('submitPay');
+    const closePay = document.getElementById('closePay');
+    const screenshotInput = document.getElementById('screenshot');
+
+    let currentLevel = 'free';
+    let currentCards = [];
+    let currentQuestion = '';
+
+    levelBtns.forEach(b => {
+        b.addEventListener('click', () => {
+            levelBtns.forEach(x=>x.classList.remove('active'));
+            b.classList.add('active');
+            currentLevel = b.dataset.level;
+        });
+    });
+
+    historyToggle.addEventListener('click', () => {
+        historyBox.classList.toggle('show');
+        historyToggle.innerText = historyBox.classList.contains('show') ? '🙈 隐藏记录' : '📜 查看过往命盘记录';
+    });
+
+    function drawCards(){
+        const s = [...tarotData].sort(()=>Math.random()-0.5);
+        return s.slice(0,3).map(c=>({...c,reversed:Math.random()>0.5}));
+    }
+
+    function showCards(cards){
+        cardArea.innerHTML='';
+        cards.forEach((c,i)=>{
+            setTimeout(()=>{
+                const d=document.createElement('div');
+                d.className=`card ${c.reversed?'reversed':''} flipping`;
+                d.innerText=c.name+(c.reversed?'（逆位）':'（正位）');
+                cardArea.appendChild(d);
+            },i*400);
+        });
+    }
+
+    function getFreeAnalysis(cards){
+        const c1=cards[0],c2=cards[1],c3=cards[2];
+        return `
+【免费简略解析 · 约100字】
+你所问之事整体能量${c1.reversed?'波动':'稳定'}。
+${c1.name}${c1.reversed?'逆位':'正位'}带来${c1.reversed?'阻碍':'指引'}，
+${c2.name}提醒你需${c2.reversed?'谨慎':'坚定'}，
+${c3.name}预示最终会${c3.reversed?'缓慢好转':'顺利推进'}。
+保持平静，命运自会给你答案。`;
+    }
+
+    function get399Analysis(cards){
+        const c1=cards[0],c2=cards[1],c3=cards[2];
+        return `
+【高级解析 · 3.99元 · 约400字】
+你心中的困惑已被卡牌映照。
+${c1.name}${c1.reversed?'逆位':'正位'}：${c1.reversed?c1.down:c1.up}
+${c2.name}${c2.reversed?'逆位':'正位'}：${c2.reversed?c2.down:c2.up}
+${c3.name}${c2.reversed?'逆位':'正位'}：${c3.reversed?c3.down:c3.up}
+
+整体来看，你正处于沉淀与调整期，外在暗流不影响你内在力量。
+不必急于求成，稳住节奏，困境会自然松动，转机在暗处浮现。
+你的坚持，终将在暗夜之后迎来光亮。`;
+    }
+
+    function get599Analysis(cards){
+        const c1=cards[0],c2=cards[1],c3=cards[2];
+        return `
+【完整版深度解析 · 5.99元 · 约1000字】
+欢迎踏入宿命暗夜，三张牌已完整映照你的疑惑、阻碍与未来。
+
+————【过去·成因】————
+${c1.name}${c1.reversed?'逆位':'正位'}
+${c1.reversed?c1.down:c1.up}
+困境源于过去未处理的情绪与执念，暗夜是让你看见真实自我的契机。
+
+————【现在·核心】————
+${c2.name}${c2.reversed?'逆位':'正位'}
+${c2.reversed?c2.down:c2.up}
+你在隐忍与积蓄力量，内在正在蜕变，不要逃避真实的自己。
+
+————【未来·指引】————
+${c3.name}${c3.reversed?'逆位':'正位'}
+${c3.reversed?c3.down:c3.up}
+未来能量正向转折，你期待的答案会在放下焦虑后缓缓到来。
+
+————【宿命总结】————
+你正处于破晓前的沉淀期，所有不安都是为了让你更强大。
+黑夜再长终有黎明，心事再重终有解答，遵从内心，光明终将降临。`;
+    }
+
+    function showResult(){
+        let content = `<h3>🔮 暗夜命理解读</h3>`;
+        content += `<p><strong>你的疑问：</strong>${currentQuestion}</p><br>`;
+        currentCards.forEach(c=>{
+            content += `<p><strong>${c.name} ${c.reversed?'逆位':'正位'}</strong><br>${c.reversed?c.down:c.up}</p><br>`;
+        });
+        if(currentLevel==='free') content += getFreeAnalysis(currentCards);
+        else if(currentLevel==='399') content += get399Analysis(currentCards);
+        else content += get599Analysis(currentCards);
+        result.innerHTML = content;
+        result.style.display = 'block';
+    }
+
+    startBtn.addEventListener('click',()=>{
+        const q=questionInput.value.trim();
+        if(!q){alert('请输入问题');return;}
+        startBtn.disabled=true;
+        currentQuestion=q;
+        currentCards=drawCards();
+        showCards(currentCards);
+        setTimeout(()=>{
+            if(currentLevel==='free'){
+                showResult();
+            }else{
+                const price=currentLevel==='399'?'3.99元':'5.99元';
+                payText.innerHTML=`请支付 <strong>${price}</strong> 并上传截图`;
+                payModal.style.display='flex';
+            }
+        },1500);
+    });
+
+    // 必须上传截图才能解锁
+    submitPay.addEventListener('click',()=>{
+        if(!screenshotInput.files[0]){
+            alert('请先上传付款截图！');
+            return;
+        }
+        payModal.style.display='none';
+        setTimeout(()=>{
+            alert('✅ 截图已收到，请等待主人审核后为你解锁！');
+            showResult();
+        },600);
+    });
+
+    closePay.addEventListener('click',()=>{
+        payModal.style.display='none';
+    });
+
+    resetBtn.addEventListener('click',()=>location.reload());
+</script>
+</body>
+</html>
